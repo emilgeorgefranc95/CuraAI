@@ -63,7 +63,7 @@ export default function AddMedicine({ navigation, route }: any) {
 
     if (isOnboarding) {
       await AsyncStorage.setItem('onboarded', 'true');
-      navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+      navigation.reset({ index: 0, routes: [{ name: 'Tutorial' }] });
     } else {
       navigation.goBack();
     }
@@ -179,7 +179,7 @@ export default function AddMedicine({ navigation, route }: any) {
             style={styles.skipButton}
             onPress={async () => {
               await AsyncStorage.setItem('onboarded', 'true');
-              navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+              navigation.reset({ index: 0, routes: [{ name: 'Tutorial' }] });
             }}
           >
             <Text style={styles.skipText}>Skip for now</Text>

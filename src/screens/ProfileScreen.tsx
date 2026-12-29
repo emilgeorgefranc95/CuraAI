@@ -89,6 +89,7 @@ export default function ProfileScreen({ navigation }: any) {
   const sections3 = [
     { icon: '\ud83c\udfe5', title: 'Doctor & Pharmacy', desc: 'Saved contacts', onPress: () => {} },
     { icon: '\u2139\ufe0f', title: 'About CuraAI', desc: 'Version 1.0 \u00b7 Privacy Policy & Terms', onPress: () => {} },
+    { icon: '\ud83c\udf93', title: 'Replay Tutorial', desc: 'Walk through the app features again', onPress: () => navigation.navigate('Tutorial') },
   ];
 
   return (

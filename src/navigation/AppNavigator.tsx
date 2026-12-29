@@ -20,6 +20,7 @@ import SetupProfile from '../screens/SetupProfile';
 import AddMedicine from '../screens/AddMedicine';
 import EditProfileScreen from '../screens/EditProfileScreen';
 import AvatarUploadScreen from '../screens/AvatarUploadScreen';
+import TutorialScreen from '../screens/TutorialScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -73,6 +74,7 @@ export default function AppNavigator({ isOnboarded }: { isOnboarded: boolean }) 
         <Stack.Screen name="OnboardingCompanion" component={OnboardingCompanion} />
         <Stack.Screen name="SetupProfile" component={SetupProfile} />
         <Stack.Screen name="AddMedicine" component={AddMedicine} />
+        <Stack.Screen name="Tutorial" component={TutorialScreen} />
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="MedicineDetail" component={MedicineDetailScreen} />
         <Stack.Screen name="History" component={HistoryScreen} />
