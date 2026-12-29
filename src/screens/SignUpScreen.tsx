@@ -40,7 +40,7 @@ export default function SignUpScreen({ navigation }: any) {
       });
       await AsyncStorage.setItem('userId', res.user.id);
       await AsyncStorage.setItem('userName', res.user.name);
-      navigation.reset({ index: 0, routes: [{ name: 'OnboardingCompanion' }] });
+      navigation.reset({ index: 0, routes: [{ name: 'AvatarOnboarding' }] });
     } catch (err: any) {
       const msg = err.message || 'Sign up failed';
       Alert.alert('Error', msg.includes('{') ? 'Sign up failed. Try again.' : msg);
