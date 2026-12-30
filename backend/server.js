@@ -406,6 +406,88 @@ app.get('/api/users/:userId/chat', async (req, res) => {
   res.json(rows.reverse());
 });
 
+// --- Prescription Scan ---
+app.post('/api/prescriptions/scan', async (req, res) => {
+  try {
+    const { image } = req.body;
+    if (!image) return res.status(400).json({ error: 'Image data required' });
+
+    const base64Data = image.replace(/^data:image\/\w+;base64,/, '');
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
+
+    const result = await model.generateContent([
+      {
+        inlineData: {
+          mimeType: 'image/jpeg',
+          data: base64Data,
+        },
+      },
+      `Extract medication details from this prescription label or medicine packaging. Return a JSON array of medicines found. Each medicine should have: name, type (one of: tablet, injection, capsule, syrup, inhaler), dosage (e.g. "500mg"), frequency_type ("daily" or "twice_daily" or "weekly"), and notes (any special instructions like "take with food"). If you can't read it clearly, make your best guess and add a note. Example format: [{"name":"Metformin","type":"tablet","dosage":"500mg","frequency_type":"daily","notes":"Take with meals"}]. Return ONLY the JSON array, no other text.`,
+    ]);
+
+    const responseText = result.response.text();
+    let medicines;
+    try {
+      const jsonMatch = responseText.match(/\[[\s\S]*\]/);
+      medicines = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
+    } catch {
+      medicines = [];
+    }
+
+    res.json({ medicines, raw: responseText });
+  } catch (err) {
+    console.error('Prescription scan error:', err);
+    res.status(500).json({ error: 'Could not scan prescription' });
+  }
+});
+
+// --- Caregiver ---
+app.put('/api/users/:id/caregiver', async (req, res) => {
+  const { caregiver_name, caregiver_phone, caregiver_email, caregiver_notify_after_min } = req.body;
+  const { rows } = await pool.query(
+    `UPDATE "user" SET caregiver_name = $1, caregiver_phone = $2, caregiver_email = $3, caregiver_notify_after_min = $4 WHERE id = $5 RETURNING caregiver_name, caregiver_phone, caregiver_email, caregiver_notify_after_min`,
+    [caregiver_name || null, caregiver_phone || null, caregiver_email || null, caregiver_notify_after_min || 30, req.params.id]
+  );
+  res.json(rows[0]);
+});
+
+app.get('/api/users/:id/caregiver', async (req, res) => {
+  const { rows } = await pool.query(
+    'SELECT caregiver_name, caregiver_phone, caregiver_email, caregiver_notify_after_min FROM "user" WHERE id = $1',
+    [req.params.id]
+  );
+  res.json(rows[0] || {});
+});
+
+// --- Weekly Summary ---
+app.get('/api/users/:userId/summary/weekly', async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    const { rows: doses } = await pool.query(`
+      SELECT dl.status FROM dose_log dl
+      JOIN medicine m ON dl.medicine_id = m.id
+      WHERE m.user_id = $1 AND dl.scheduled_at >= NOW() - INTERVAL '7 days'
+    `, [userId]);
+
+    const total = doses.length;
+    const taken = doses.filter(d => d.status === 'taken').length;
+    const missed = doses.filter(d => d.status === 'missed').length;
+    const skipped = doses.filter(d => d.status === 'skipped').length;
+    const adherence = total > 0 ? Math.round((taken / total) * 100) : 0;
+
+    const { rows: user } = await pool.query('SELECT streak_current, streak_longest FROM "user" WHERE id = $1', [userId]);
+
+    res.json({
+      total, taken, missed, skipped, adherence,
+      streak_current: user[0]?.streak_current || 0,
+      streak_longest: user[0]?.streak_longest || 0,
+    });
+  } catch (err) {
+    console.error('Weekly summary error:', err);
+    res.json({ total: 0, taken: 0, missed: 0, skipped: 0, adherence: 0, streak_current: 0, streak_longest: 0 });
+  }
+});
+
 // --- Health check ---
 app.get('/api/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 

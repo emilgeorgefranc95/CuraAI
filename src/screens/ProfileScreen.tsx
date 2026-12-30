@@ -83,7 +83,7 @@ export default function ProfileScreen({ navigation }: any) {
   ].filter(Boolean) as { icon: string; title: string; desc: string }[];
 
   const sections2 = [
-    { icon: '\u2764\ufe0f', title: 'Caregiver', desc: 'Add a caregiver for missed-dose alerts', onPress: () => {} },
+    { icon: '\u2764\ufe0f', title: 'Caregiver', desc: 'Add a caregiver for missed-dose alerts', onPress: () => navigation.navigate('CaregiverSettings') },
   ];
 
   const sections3 = [

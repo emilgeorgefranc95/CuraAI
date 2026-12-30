@@ -62,6 +62,8 @@ export default function HomeScreen({ navigation }: any) {
   const [doses, setDoses] = useState<any[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [streak, setStreak] = useState(0);
+  const [refillAlerts, setRefillAlerts] = useState<any[]>([]);
+  const [weeklySummary, setWeeklySummary] = useState<any>(null);
   const weekDates = getWeekDates();
 
   useFocusEffect(
@@ -90,6 +92,14 @@ export default function HomeScreen({ navigation }: any) {
             try {
               const user = await api.getUser(userId);
               if (user?.streak_current) setStreak(user.streak_current);
+            } catch {}
+            try {
+              const refills = await api.getRefills(userId);
+              setRefillAlerts((refills || []).filter((r: any) => r.low_stock || r.expired || r.expiring_soon));
+            } catch {}
+            try {
+              const summary = await api.getWeeklySummary(userId);
+              setWeeklySummary(summary);
             } catch {}
           }
         } catch {}
@@ -140,6 +150,28 @@ export default function HomeScreen({ navigation }: any) {
         <View style={styles.streakBanner}>
           <Text style={styles.streakEmoji}>{'\ud83d\udd25'}</Text>
           <Text style={styles.streakText}>{streak}-day streak! Keep it up!</Text>
+        </View>
+      )}
+
+      {weeklySummary && weeklySummary.total > 0 && (
+        <View style={styles.summaryBanner}>
+          <Text style={styles.summaryEmoji}>{'\ud83d\udcca'}</Text>
+          <Text style={styles.summaryText}>
+            This week: {weeklySummary.adherence}% adherence {'\u00b7'} {weeklySummary.taken}/{weeklySummary.total} taken
+          </Text>
+        </View>
+      )}
+
+      {refillAlerts.length > 0 && (
+        <View style={styles.refillBanner}>
+          <Text style={styles.refillEmoji}>{'\u26a0\ufe0f'}</Text>
+          <View style={{ flex: 1 }}>
+            {refillAlerts.map((r, i) => (
+              <Text key={i} style={styles.refillText}>
+                {r.name}: {r.low_stock ? `Only ${r.stock_count} left` : r.expired ? 'Expired!' : 'Expiring soon'}
+              </Text>
+            ))}
+          </View>
         </View>
       )}
 
@@ -266,6 +298,18 @@ const styles = StyleSheet.create({
   },
   streakEmoji: { fontSize: 20 },
   streakText: { fontSize: 14, fontWeight: '600', color: '#E65100' },
+  summaryBanner: {
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginTop: 8,
+    backgroundColor: '#E8F5E9', borderRadius: 12, padding: 12, gap: 8,
+  },
+  summaryEmoji: { fontSize: 20 },
+  summaryText: { fontSize: 14, fontWeight: '600', color: '#2E7D32' },
+  refillBanner: {
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginTop: 8,
+    backgroundColor: '#FFEBEE', borderRadius: 12, padding: 12, gap: 8,
+  },
+  refillEmoji: { fontSize: 20 },
+  refillText: { fontSize: 13, fontWeight: '500', color: '#C62828' },
   doseList: { flex: 1, marginTop: 16 },
   doseListContent: { paddingHorizontal: 20, paddingBottom: 24 },
   doseCard: {

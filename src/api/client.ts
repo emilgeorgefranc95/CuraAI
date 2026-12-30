@@ -59,6 +59,23 @@ export const api = {
   updateDoseStatus: (id: string, data: any) => request<any>(`/doses/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   getDoseHistory: (userId: string, month: string) => request<any[]>(`/users/${userId}/doses/history?month=${month}`),
 
+  // Refills
+  getRefills: (userId: string) => request<any[]>(`/users/${userId}/refills`),
+  refillMedicine: (id: string, stockCount: number) =>
+    request<any>(`/medicines/${id}/refill`, { method: 'PUT', body: JSON.stringify({ stock_count: stockCount }) }),
+
+  // Prescription Scan
+  scanPrescription: (base64Image: string) =>
+    request<any>('/prescriptions/scan', { method: 'POST', body: JSON.stringify({ image: base64Image }) }),
+
+  // Caregiver
+  getCaregiver: (userId: string) => request<any>(`/users/${userId}/caregiver`),
+  updateCaregiver: (userId: string, data: { caregiver_name?: string; caregiver_phone?: string; caregiver_email?: string; caregiver_notify_after_min?: number }) =>
+    request<any>(`/users/${userId}/caregiver`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Weekly Summary
+  getWeeklySummary: (userId: string) => request<any>(`/users/${userId}/summary/weekly`),
+
   // Chat
   sendMessage: (userId: string, message: string) => request<any>(`/users/${userId}/chat`, { method: 'POST', body: JSON.stringify({ message }) }),
   getChatHistory: (userId: string) => request<any[]>(`/users/${userId}/chat`),

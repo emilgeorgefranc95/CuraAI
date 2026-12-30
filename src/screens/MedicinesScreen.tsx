@@ -36,15 +36,23 @@ export default function MedicinesScreen({ navigation }: any) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>My Medicines</Text>
-        <TouchableOpacity
-          style={styles.addBtn}
-          onPress={async () => {
-            const userId = await AsyncStorage.getItem('userId');
-            navigation.navigate('AddMedicine', { userId, isOnboarding: false });
-          }}
-        >
-          <Text style={styles.addBtnText}>+</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity
+            style={styles.scanBtn}
+            onPress={() => navigation.navigate('PrescriptionScan')}
+          >
+            <Text style={styles.scanBtnText}>{'\ud83d\udcf7'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={async () => {
+              const userId = await AsyncStorage.getItem('userId');
+              navigation.navigate('AddMedicine', { userId, isOnboarding: false });
+            }}
+          >
+            <Text style={styles.addBtnText}>+</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.list}>
@@ -122,6 +130,11 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   addBtnText: { fontSize: 24, color: '#fff', fontWeight: '300', marginTop: -2 },
+  scanBtn: {
+    width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.primary,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight,
+  },
+  scanBtnText: { fontSize: 20 },
   list: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
   card: {
     flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 16,
