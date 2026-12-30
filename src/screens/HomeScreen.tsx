@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, FlatList } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, FlatList, Image } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors, shadows } from '../theme/colors';
 import { api } from '../api/client';
 import { setupNotifications } from '../notifications/scheduler';
+import AnimatedAvatar from '../components/AnimatedAvatar';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -56,6 +57,8 @@ function buildDosesFromMedicines(medicines: any[]) {
 export default function HomeScreen({ navigation }: any) {
   const [userName, setUserName] = useState('');
   const [companionEmoji, setCompanionEmoji] = useState('\ud83d\udc69\u200d\ud83d\udcbc');
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [avatarName, setAvatarName] = useState('');
   const [doses, setDoses] = useState<any[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [streak, setStreak] = useState(0);
@@ -66,8 +69,15 @@ export default function HomeScreen({ navigation }: any) {
       (async () => {
         const name = await AsyncStorage.getItem('userName');
         const emoji = await AsyncStorage.getItem('companionEmoji');
+        const hasCustomAvatar = await AsyncStorage.getItem('hasCustomAvatar');
+        const savedAvatarUri = await AsyncStorage.getItem('avatarUrl');
+        const savedAvatarName = await AsyncStorage.getItem('avatarName');
         if (name) setUserName(name);
         if (emoji) setCompanionEmoji(emoji);
+        if (hasCustomAvatar === 'true' && savedAvatarUri) {
+          setAvatarUri(savedAvatarUri);
+          setAvatarName(savedAvatarName || '');
+        }
         try {
           const userId = await AsyncStorage.getItem('userId');
           if (userId) {
@@ -99,12 +109,16 @@ export default function HomeScreen({ navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.greetingRow}>
-        <View style={styles.avatarCircle}>
-          <Text style={styles.avatarEmoji}>{companionEmoji}</Text>
-        </View>
+        {avatarUri ? (
+          <Image source={{ uri: avatarUri }} style={styles.avatarPhoto} />
+        ) : (
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarEmoji}>{companionEmoji}</Text>
+          </View>
+        )}
         <View style={styles.greetingBubble}>
           <Text style={styles.greetingText}>
-            Good morning, {userName || 'there'}!{' '}
+            {avatarName ? `${avatarName} says: ` : ''}Good morning, {userName || 'there'}!{' '}
             <Text style={styles.greetingHighlight}>{doses.length > 0 ? `${doses.length} doses today.` : 'Let\u2019s set up your medicines!'}</Text>
           </Text>
         </View>
@@ -204,6 +218,10 @@ export default function HomeScreen({ navigation }: any) {
           </View>
         ))}
       </ScrollView>
+
+      {avatarUri && (
+        <AnimatedAvatar photoUri={avatarUri} />
+      )}
     </SafeAreaView>
   );
 }
@@ -223,6 +241,9 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   avatarEmoji: { fontSize: 22 },
+  avatarPhoto: {
+    width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: colors.primary,
+  },
   greetingBubble: {
     flex: 1, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14,
     paddingVertical: 10, ...shadows.card as any,

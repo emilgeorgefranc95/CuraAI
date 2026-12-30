@@ -25,6 +25,17 @@ export const api = {
   googleAuth: (data: { google_id: string; email: string; name: string; avatar_url?: string }) =>
     request<any>('/auth/google', { method: 'POST', body: JSON.stringify(data) }),
 
+  // Avatar
+  generateAvatar: async (base64Image: string) => {
+    const res = await fetch(`${API_BASE}/avatar/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: base64Image }),
+    });
+    if (!res.ok) throw new Error('Avatar generation failed');
+    return res.json();
+  },
+
   // Companions
   getCompanions: () => request<any[]>('/companions'),
 

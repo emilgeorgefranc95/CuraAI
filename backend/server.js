@@ -7,7 +7,92 @@ const { chat } = require('./ai');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+
+// --- Avatar Generation ---
+app.post('/api/avatar/generate', async (req, res) => {
+  try {
+    const { image } = req.body;
+    if (!image) return res.status(400).json({ error: 'Image data required' });
+
+    const base64Data = image.replace(/^data:image\/\w+;base64,/, '');
+
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
+
+    const result = await model.generateContent([
+      {
+        inlineData: {
+          mimeType: 'image/jpeg',
+          data: base64Data,
+        },
+      },
+      'Look at this photo and describe the person briefly: their approximate age range, gender, hair style/color, and any distinctive features. Respond in exactly this JSON format: {"age":"young/middle-aged/older","gender":"male/female","hair":"description","features":"1-2 key features"}',
+    ]);
+
+    const description = result.response.text();
+    let parsed;
+    try {
+      const jsonMatch = description.match(/\{[\s\S]*\}/);
+      parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+    } catch { parsed = null; }
+
+    const avatarStyle = generateAvatarSvg(parsed);
+
+    res.json({
+      avatar: avatarStyle.svg,
+      avatarData: avatarStyle.data,
+      isCartoon: true,
+      description: parsed,
+    });
+  } catch (err) {
+    console.error('Avatar generation error:', err);
+    res.json({ avatar: null, isCartoon: false, error: 'Could not generate avatar' });
+  }
+});
+
+function generateAvatarSvg(desc) {
+  const skinTones = ['#FFDBB4', '#F1C27D', '#E0AC69', '#C68642', '#8D5524'];
+  const hairColors = ['#2C1810', '#4A3728', '#8B6914', '#D4A574', '#1A1A2E', '#C0392B'];
+  const bgColors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a'];
+
+  const skin = skinTones[Math.floor(Math.random() * skinTones.length)];
+  const hair = hairColors[Math.floor(Math.random() * hairColors.length)];
+  const bg1 = bgColors[Math.floor(Math.random() * bgColors.length)];
+  const bg2 = bgColors[Math.floor(Math.random() * bgColors.length)];
+  const isLongHair = desc?.gender === 'female' || Math.random() > 0.5;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+    <defs>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:${bg1}"/>
+        <stop offset="100%" style="stop-color:${bg2}"/>
+      </linearGradient>
+    </defs>
+    <circle cx="100" cy="100" r="100" fill="url(#bg)"/>
+    <circle cx="100" cy="90" r="45" fill="${skin}"/>
+    ${isLongHair
+      ? `<ellipse cx="100" cy="68" rx="48" ry="35" fill="${hair}"/>
+         <ellipse cx="60" cy="90" rx="12" ry="30" fill="${hair}"/>
+         <ellipse cx="140" cy="90" rx="12" ry="30" fill="${hair}"/>`
+      : `<ellipse cx="100" cy="68" rx="46" ry="30" fill="${hair}"/>`}
+    <circle cx="85" cy="88" r="4" fill="#2C1810"/>
+    <circle cx="115" cy="88" r="4" fill="#2C1810"/>
+    <circle cx="87" cy="86" r="1.5" fill="white"/>
+    <circle cx="117" cy="86" r="1.5" fill="white"/>
+    <path d="M 92 102 Q 100 110 108 102" stroke="#E8828A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <circle cx="75" cy="96" r="6" fill="#FFB6C1" opacity="0.4"/>
+    <circle cx="125" cy="96" r="6" fill="#FFB6C1" opacity="0.4"/>
+    <ellipse cx="100" cy="155" rx="40" ry="30" fill="${bg1}" opacity="0.8"/>
+  </svg>`;
+
+  return {
+    svg,
+    data: { skin, hair, bg1, bg2, isLongHair },
+  };
+}
 
 // --- Auth ---
 app.post('/api/auth/signup', async (req, res) => {

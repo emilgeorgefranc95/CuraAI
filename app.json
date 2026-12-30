@@ -34,7 +34,8 @@
         {
           "cameraPermission": "CuraAI needs camera access to scan your prescriptions."
         }
-      ]
+      ],
+      "expo-web-browser"
     ]
   }
 }
