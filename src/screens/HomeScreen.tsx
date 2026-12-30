@@ -122,6 +122,13 @@ export default function HomeScreen({ navigation }: any) {
     try { await api.updateDoseStatus(doseId, { status: action }); } catch {}
   };
 
+  const handleSnooze = (doseId: string) => {
+    setDoses(prev => prev.map(d => d.id === doseId ? { ...d, status: 'snoozed' } : d));
+    setTimeout(() => {
+      setDoses(prev => prev.map(d => d.id === doseId && d.status === 'snoozed' ? { ...d, status: 'pending' } : d));
+    }, 15 * 60 * 1000);
+  };
+
   const pendingCount = doses.filter(d => d.status === 'pending').length;
 
   return (
@@ -230,11 +237,15 @@ export default function HomeScreen({ navigation }: any) {
               )}
             </View>
             <View style={styles.doseActions}>
-              {dose.status === 'pending' || dose.status === 'missed' ? (
+              {dose.status === 'snoozed' ? (
+                <View style={[styles.takenDone, { backgroundColor: '#FFF3E0' }]}>
+                  <Text style={{ fontSize: 14 }}>💤 15m</Text>
+                </View>
+              ) : dose.status === 'pending' || dose.status === 'missed' ? (
                 <>
                   <TouchableOpacity
                     style={styles.snoozeBtn}
-                    onPress={() => {/* snooze */}}
+                    onPress={() => handleSnooze(dose.id)}
                   >
                     <Text style={styles.snoozeBtnText}>⏰</Text>
                   </TouchableOpacity>
