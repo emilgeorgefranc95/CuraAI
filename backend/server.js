@@ -62,6 +62,7 @@ app.post('/api/auth/google', async (req, res) => {
     const { google_id, email, name, avatar_url } = req.body;
     if (!google_id || !email) return res.status(400).json({ error: 'Google ID and email are required' });
 
+    let isNew = false;
     let { rows } = await pool.query('SELECT * FROM "user" WHERE google_id = $1', [google_id]);
     if (!rows.length) {
       ({ rows } = await pool.query('SELECT * FROM "user" WHERE email = $1', [email.toLowerCase()]));
@@ -71,6 +72,7 @@ app.post('/api/auth/google', async (req, res) => {
           [google_id, avatar_url, email.toLowerCase()]
         ));
       } else {
+        isNew = true;
         const defComp = await pool.query("SELECT id FROM companion WHERE name = 'Kiora' LIMIT 1");
         ({ rows } = await pool.query(
           `INSERT INTO "user" (name, email, google_id, auth_provider, avatar_url, companion_id)
@@ -80,7 +82,7 @@ app.post('/api/auth/google', async (req, res) => {
       }
     }
     const { password_hash, ...safeUser } = rows[0];
-    res.json({ user: safeUser });
+    res.json({ user: safeUser, isNew });
   } catch (err) {
     console.error('Google auth error:', err);
     res.status(500).json({ error: 'Google auth failed' });
