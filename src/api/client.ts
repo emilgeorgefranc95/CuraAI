@@ -1,8 +1,4 @@
-import { Platform } from 'react-native';
-
-const API_BASE = Platform.OS === 'android'
-  ? 'http://10.0.2.2:3000/api'
-  : 'http://localhost:3000/api';
+const API_BASE = 'https://backend-nine-kohl-3dvg5h6cmr.vercel.app/api';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

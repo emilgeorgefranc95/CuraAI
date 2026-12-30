@@ -518,6 +518,10 @@ app.get('/api/users/:userId/summary/weekly', async (req, res) => {
 app.get('/api/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`CuraAI backend running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`CuraAI backend running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
