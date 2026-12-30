@@ -22,7 +22,9 @@
       "permissions": [
         "CAMERA",
         "NOTIFICATIONS",
-        "VIBRATE"
+        "VIBRATE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -36,6 +38,12 @@
         }
       ],
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d6da579d-4cb7-44ae-b903-b10910b59e7f"
+      }
+    },
+    "owner": "emil_georgefranc95"
   }
 }
