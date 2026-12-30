@@ -83,11 +83,19 @@ export default function HomeScreen({ navigation }: any) {
         try {
           const userId = await AsyncStorage.getItem('userId');
           if (userId) {
-            const meds = await api.getMedicines(userId);
-            if (meds?.length) {
-              setDoses(buildDosesFromMedicines(meds));
+            let todayDoses: any[] = [];
+            try {
+              todayDoses = await api.getTodayDoses(userId);
+            } catch {}
+            if (todayDoses?.length) {
+              setDoses(todayDoses);
             } else {
-              setDoses([]);
+              const meds = await api.getMedicines(userId);
+              if (meds?.length) {
+                setDoses(buildDosesFromMedicines(meds));
+              } else {
+                setDoses([]);
+              }
             }
             try {
               const user = await api.getUser(userId);

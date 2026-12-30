@@ -276,6 +276,32 @@ app.get('/api/medicines/:medicineId/schedules', async (req, res) => {
 
 // --- Dose Logs ---
 app.get('/api/users/:userId/doses/today', async (req, res) => {
+  const userId = req.params.userId;
+
+  // Auto-create today's dose_log entries for all active schedules
+  const { rows: schedules } = await pool.query(`
+    SELECT s.id as schedule_id, s.medicine_id, s.time
+    FROM schedule s
+    JOIN medicine m ON s.medicine_id = m.id
+    WHERE m.user_id = $1
+  `, [userId]);
+
+  for (const sched of schedules) {
+    const { rows: existing } = await pool.query(
+      `SELECT id FROM dose_log WHERE schedule_id = $1 AND scheduled_at::date = CURRENT_DATE`,
+      [sched.schedule_id]
+    );
+    if (!existing.length) {
+      const today = new Date();
+      const [h, m] = (sched.time || '08:00').split(':').map(Number);
+      today.setHours(h, m, 0, 0);
+      await pool.query(
+        `INSERT INTO dose_log (medicine_id, schedule_id, scheduled_at, status) VALUES ($1, $2, $3, 'pending')`,
+        [sched.medicine_id, sched.schedule_id, today.toISOString()]
+      );
+    }
+  }
+
   const { rows } = await pool.query(`
     SELECT dl.*, m.name as med_name, m.dosage as med_dosage, m.type as med_type,
            s.time as sched_time, s.meal_anchor
@@ -284,7 +310,7 @@ app.get('/api/users/:userId/doses/today', async (req, res) => {
     JOIN schedule s ON dl.schedule_id = s.id
     WHERE m.user_id = $1 AND dl.scheduled_at::date = CURRENT_DATE
     ORDER BY dl.scheduled_at
-  `, [req.params.userId]);
+  `, [userId]);
 
   const doses = rows.map(r => ({
     id: r.id,
